@@ -2,7 +2,7 @@
 title: "桌面宠物生成器使用指南：从一张白底手办照到会眨眼、会看鼠标的桌宠"
 published: 2026-11-01
 description: "一次走完选图、框取、补点、预览、框眼睛、眨眼时间轴全流程：眼组怎么分、时刻怎么填、Wayland 下为什么拖不动、眼睛为什么不跟鼠标，每个问题都给现象、原因和验证方法。"
-image: "/image/desktop-pet-guide/pet1.png"
+image: "/image/sb123.png"
 category: "桌面宠物开发"
 draft: false
 tags: [PyQt6, OpenCV, 抠图, 桌宠, 眨眼时间轴, 视线跟随, Wayland, 使用指南]
