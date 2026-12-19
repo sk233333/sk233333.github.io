@@ -2,7 +2,7 @@
 title: "C++ 析构日志灵异事件：小红为什么被销毁了两次？"
 published: 2026-12-19
 description: "给 Player 的析构函数加了一行 cout，终端却打印了两次 [小红] 销毁——一次析构日志引发的类与对象复盘"
-image: "/image/cpp_lifecycle/p0.png"
+image: "/image/cpp-destructor-twice-cover.png"
 category: "C++学习笔记"
 draft: false
 tags: [C++, 类与对象, 析构函数, 值语义, 引用, 生命周期, 智能指针]
