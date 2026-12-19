@@ -2,7 +2,7 @@
 title: "一只桌宠的状态机：眨眼、表情、视线为什么不能各自为政"
 published: 2026-12-05
 description: "从三个真实故障出发，讲清透明桌宠运行时的三条边界：用仲裁器收敛状态、在 Wayland/Windows 上守住窗口层级、用 manifest v2 固化素材契约。附规则表、代码与排查清单。"
-image: "/image/pet-runtime.png"
+image: "/image/desktop_pet/2.png"
 category: "桌面宠物开发"
 draft: false
 tags: [PyQt6, 状态机, 桌宠, 动画, Wayland, 架构设计, 测试]
