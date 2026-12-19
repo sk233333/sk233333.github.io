@@ -2,7 +2,7 @@
 title: "YOLOv8 训练实战：从自己标注的数据集到可部署的检测模型"
 published: 2026-11-07
 description: "一条命令跑通数据检查、训练、验证、推理与导出；data.yaml 怎么写、标签为什么必须归一化、workers 为什么把 IDE 跑崩、mAP 低了该看哪几个数，每个问题都给现象、原因和验证方法。"
-image: "/image/yolov8-guide/cover.png"
+image: "/image/yolov8-blog-cover.png"
 category: "目标检测"
 draft: false
 tags: [YOLOv8, Ultralytics, 数据集训练, 目标检测, mAP, PyTorch, 模型导出]
