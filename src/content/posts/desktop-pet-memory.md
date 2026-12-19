@@ -2,7 +2,7 @@
 title: "一只桌宠怎么“有记忆”：流式契约、人设注入、印象层与一场多 Agent 会议"
 published: 2026-12-12
 description: "从三段真实对话故障出发，讲清桌宠记住一个人的四层结构：流式对话契约、固定顺序的人设注入、按权重融合的本地记忆检索、带信任档位的印象与关系值，最后落到一次多 Agent 会议怎么开口、怎么收敛。"
-image: "/image/pet-memory.png"
+image: "/image/desktop_pet/3.png"
 category: "桌面宠物开发"
 draft: false
 tags: [LLM, 流式输出, 人设, 长期记忆, 多Agent, PyQt6, 架构设计]
