@@ -2,7 +2,7 @@
 title: "这次比赛为什么没打好：一次 OBB 缺陷检测复盘"
 published: 2026-12-26
 description: "程序错误、标签口径和 AI 使用上的教训——一次音圈缺陷检测比赛的赛后复盘"
-image: "/image/obb-postmortem-cover.png"
+image: "/image/coil_label_ui_cartoon.png"
 category: "比赛复盘"
 draft: false
 tags: [比赛复盘, OBB, 数据标注, 工程习惯]
