@@ -95,6 +95,7 @@ const beads = [
 				<span class="window-glow wg-right-1"></span>
 				<span class="window-glow wg-right-2" style="--light-delay:-7.4s"></span>
 			</div>
+			<div class="scene-lantern-light" aria-hidden="true"></div>
 			<div class="umbrella-water" aria-hidden="true">
 				{beads.map(([x, y, dx, dy], i) => (
 					<span class="umbrella-bead" style={`left:${x / 1920 * 100}%;top:${y / 997 * 100}%;width:${(1.5 + i % 2 * 0.4) * 2 / 1920 * 100}%;height:${(2.5 + i % 2 * 0.5) * 2 / 997 * 100}%;--bead-x:${(dx / 1920 * 100).toFixed(3)}cqw;--bead-y:${(dy / 997 * 100).toFixed(3)}cqh;--bead-delay:${-i * 1.31}s;--bead-duration:${5.5 + i % 3 * 0.8}s`}></span>

@@ -15,19 +15,21 @@ type Light = {
 	x: number;
 	y: number;
 	windows: number;
+	// 0 in daytime, 1 at night; drives night-specific tint, mist and warm window light.
+	night: number;
 };
 
 // The endpoints match so the local clock passes midnight smoothly.
 const lights: Light[] = [
-	{ hour: 0, brightness: 0.61, saturation: 0.72, tint: [91, 115, 175], tintStrength: 0.30, sun: [143, 170, 240], glow: 0.025, x: 75, y: 0, windows: 0.78 },
-	{ hour: 5, brightness: 0.68, saturation: 0.78, tint: [108, 132, 184], tintStrength: 0.27, sun: [239, 177, 145], glow: 0.05, x: 8, y: 40, windows: 0.5 },
-	{ hour: 7, brightness: 0.95, saturation: 0.98, tint: [249, 199, 159], tintStrength: 0.16, sun: [255, 199, 147], glow: 0.24, x: 18, y: 24, windows: 0.08 },
-	{ hour: 10, brightness: 1.05, saturation: 1.02, tint: [239, 246, 255], tintStrength: 0.07, sun: [255, 239, 210], glow: 0.22, x: 38, y: -12, windows: 0 },
-	{ hour: 13, brightness: 1.08, saturation: 1.03, tint: [234, 245, 255], tintStrength: 0.05, sun: [255, 246, 225], glow: 0.25, x: 57, y: -20, windows: 0 },
-	{ hour: 16, brightness: 1.00, saturation: 0.98, tint: [255, 225, 193], tintStrength: 0.11, sun: [255, 215, 168], glow: 0.27, x: 78, y: 8, windows: 0.02 },
-	{ hour: 18.5, brightness: 0.89, saturation: 1.05, tint: [255, 175, 128], tintStrength: 0.26, sun: [255, 157, 91], glow: 0.48, x: 94, y: 35, windows: 0.22 },
-	{ hour: 20.5, brightness: 0.66, saturation: 0.75, tint: [91, 117, 180], tintStrength: 0.30, sun: [150, 181, 240], glow: 0.035, x: 96, y: 12, windows: 0.78 },
-	{ hour: 24, brightness: 0.61, saturation: 0.72, tint: [91, 115, 175], tintStrength: 0.30, sun: [143, 170, 240], glow: 0.025, x: 75, y: 0, windows: 0.78 },
+	{ hour: 0, brightness: 0.84, saturation: 0.92, tint: [118, 146, 222], tintStrength: 0.16, sun: [120, 166, 248], glow: 0.10, x: 68, y: 8, windows: 0, night: 1 },
+	{ hour: 5, brightness: 0.85, saturation: 0.91, tint: [130, 154, 214], tintStrength: 0.14, sun: [228, 182, 158], glow: 0.10, x: 16, y: 30, windows: 0.4, night: 0.8 },
+	{ hour: 7, brightness: 0.97, saturation: 1.00, tint: [249, 199, 159], tintStrength: 0.16, sun: [255, 199, 147], glow: 0.24, x: 18, y: 24, windows: 0.08, night: 0 },
+	{ hour: 10, brightness: 1.05, saturation: 1.02, tint: [239, 246, 255], tintStrength: 0.07, sun: [255, 239, 210], glow: 0.22, x: 38, y: -12, windows: 0, night: 0 },
+	{ hour: 13, brightness: 1.08, saturation: 1.03, tint: [234, 245, 255], tintStrength: 0.05, sun: [255, 246, 225], glow: 0.25, x: 57, y: -20, windows: 0, night: 0 },
+	{ hour: 16, brightness: 1.00, saturation: 0.98, tint: [255, 225, 193], tintStrength: 0.11, sun: [255, 215, 168], glow: 0.27, x: 78, y: 8, windows: 0.02, night: 0 },
+	{ hour: 18.5, brightness: 0.89, saturation: 1.05, tint: [255, 175, 128], tintStrength: 0.26, sun: [255, 157, 91], glow: 0.48, x: 94, y: 35, windows: 0.22, night: 0 },
+	{ hour: 20.5, brightness: 0.85, saturation: 0.92, tint: [118, 148, 224], tintStrength: 0.16, sun: [120, 166, 248], glow: 0.10, x: 68, y: 8, windows: 0, night: 1 },
+	{ hour: 24, brightness: 0.84, saturation: 0.92, tint: [118, 146, 222], tintStrength: 0.16, sun: [120, 166, 248], glow: 0.10, x: 68, y: 8, windows: 0, night: 1 },
 ];
 
 const weatherLight: Record<Weather, { brightness: number; saturation: number; sun: number; veil: number; color: Color }> = {
@@ -60,8 +62,9 @@ function updateSceneLight(scene: HTMLElement, preferences: Preferences) {	const 
 	const mix = (x: number, y: number) => x + (y - x) * t;
 	const weather = weatherLight[preferences.weather];
 	const set = (name: string, value: string) => scene.style.setProperty(name, value);
+	const nightness = mix(a.night, b.night);
 	const tintStrength = mix(a.tintStrength, b.tintStrength);
-	const shadeStrength = 0.13 + (1 - mix(a.brightness, b.brightness)) * 0.25 + (preferences.weather === "heavy-rain" ? 0.08 : 0);
+	const shadeStrength = (0.13 + (1 - mix(a.brightness, b.brightness)) * 0.25 + (preferences.weather === "heavy-rain" ? 0.08 : 0)) * (1 - nightness * 0.45);
 	const shadeColor = [30 / 255, 49 / 255, 78 / 255];
 	// Tint and shade are multiplied on the art. Their effect is expressed as
 	// alpha of a dark-blue vignette so the full-screen layer needs no blend mode.
@@ -78,24 +81,28 @@ function updateSceneLight(scene: HTMLElement, preferences: Preferences) {	const 
 		const channels = factors.map((factor) => Math.round(Math.min(1, Math.max(0, 0.5 + 0.5 * (factor - 1) / alpha)) * 255));
 		return `rgb(${channels.join(" ")} / ${alpha.toFixed(3)})`;
 	};
-	const brightness = mix(a.brightness, b.brightness) * weather.brightness;
-	const saturation = mix(a.saturation, b.saturation) * weather.saturation;
+	// Rain/snow dimming is softened at night: multiplying an already dark scene by
+	// heavy-rain's 0.73 used to crush faces and clothing into grey-blue mud.
+	const brightness = mix(a.brightness, b.brightness) * (1 - (1 - weather.brightness) * (1 - nightness * 0.65));
+	const saturation = mix(a.saturation, b.saturation) * (1 - (1 - weather.saturation) * (1 - nightness * 0.45));
 	set("--scene-brightness", brightness.toFixed(3));
 	set("--scene-saturation", saturation.toFixed(3));
+	set("--nightness", nightness.toFixed(3));
 	set("--grade-center", gradeOverlay(tintFactor));
 	set("--grade-edge", gradeOverlay(tintFactor.map((factor, i) => factor * shadeFactor[i])));
 	// The light wash is a normal-blend overlay now. Lifting the sun color toward
 	// white keeps the highlights as luminous as the previous screen blend.
 	set("--sun-color", `rgb(${a.sun.map((channel, i) => Math.round((mix(channel, b.sun[i]) * 0.5) + 127)).join(" ")})`);
-	set("--sun-glow", Math.min(0.65, mix(a.glow, b.glow) * weather.sun).toFixed(3));
+	// Moonlight stays diffuse in rain instead of being blocked like direct sun.
+	set("--sun-glow", Math.min(0.65, mix(a.glow, b.glow) * (weather.sun * (1 - nightness) + 0.9 * nightness)).toFixed(3));
 	set("--sun-x", `${mix(a.x, b.x).toFixed(1)}%`);
 	set("--sun-y", `${mix(a.y, b.y).toFixed(1)}%`);
-	const windowGlow = mix(a.windows, b.windows) * (preferences.weather === "heavy-rain" ? 0.75 : 1);
+	const windowGlow = mix(a.windows, b.windows) * (preferences.weather === "heavy-rain" ? 0.85 : 1);
 	set("--window-glow", windowGlow.toFixed(3));
 	// Skip the window-glow layers entirely while the glow is imperceptible.
 	scene.classList.toggle("window-glow-off", windowGlow < 0.03);
 	set("--weather-color", `rgb(${weather.color.join(" ")})`);
-	set("--weather-veil", String(weather.veil));
+	set("--weather-veil", (weather.veil * (1 - nightness * 0.45)).toFixed(3));
 	set("--beam-strength", (mix(a.glow, b.glow) * (preferences.weather === "sunny" ? 0.75 : 0.08)).toFixed(3));
 	return { brightness, saturation };
 }

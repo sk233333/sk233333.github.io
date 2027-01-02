@@ -53,6 +53,7 @@
 - 时间有自动、白天、傍晚、晚上；天气有天晴、阴天、小雨、大雨、下雪。作者默认使用自动光照和小雨。
 - `src/scripts/scene-preferences.ts` 使用 localStorage 键 `blog-home-scene-v3` 保存选择，并发送 `blog-scene-preferences-change` 事件。跨标签页通过 storage 事件同步。
 - `rain-scene.ts` 根据浏览器本地时间插值光照参数，自动模式每分钟更新。天气影响亮度、饱和度、色温、云雾、雨雪和部分风速。设置仅影响当前浏览器。
+- 夜晚有独立的 `--nightness`（0~1，随 `lights` 表插值并随 850ms 过渡）控制：夜晚亮度/饱和度提高且天气压暗减弱（避免乘出 0.45 的死黑），`shadeStrength` 与 `--weather-veil` 减弱、夜晚 `windows` 设为 0 关闭两侧窗格暖光，暖光只来自中央灯笼层 `.scene-lantern-light`（位于 `.rain-stage` 内，按原图灯笼中心 (1132,198) 附近定位在 `left:58.55%;top:21.4%`，三层普通径向渐变：暖白纸芯→橙黄晕→下方暖反光，透明度随 `--nightness` 变化），`.scene-mist` 白天浅雾按 `--mist-base * (1 - nightness * 0.75)` 变淡，避免浅蓝白雾把夜景暗部抬成奶灰色。调夜晚观感优先改这里，不要再加全屏深色遮罩或 blend mode。
 
 ## 4. 其他场景实现
 

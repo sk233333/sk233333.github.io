@@ -8,6 +8,7 @@
 @property --weather-color { syntax: "<color>"; inherits: true; initial-value: #86a5c0; }
 @property --weather-veil { syntax: "<number>"; inherits: true; initial-value: 0; }
 @property --window-glow { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --nightness { syntax: "<number>"; inherits: true; initial-value: 0; }
 @property --beam-strength { syntax: "<number>"; inherits: true; initial-value: 0; }
 
 /* The home page scene */
@@ -167,8 +168,6 @@
 }
 .scene-light {
     z-index: 1;
-    /* A translucent warm wash stands in for a screen blend, which forced a
-       full-banner backdrop read on every frame. */
 }
 .scene-light::before, .scene-light::after {
     content: "";
@@ -197,6 +196,43 @@
     pointer-events: none;
 }
 .hero-scene.window-glow-off .scene-window-glow { display: none; }
+/* The hanging paper lantern at source (1132, 198) is the only warm light source
+   at night. Inside .rain-stage so parallax and float carry it with the art.
+   Three nested normal-alpha layers: warm-white paper core, yellow-orange halo,
+   and a wide low-alpha bounce that fades before reaching the side windows. */
+.scene-lantern-light {
+    position: absolute;
+    left: 58.55%;
+    top: 21.4%;
+    width: 58%;
+    aspect-ratio: 1.08;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    opacity: var(--nightness, 0);
+    background:
+        radial-gradient(ellipse 24% 30% at 50% 66%,
+            rgb(255 186 102 / 0.16), transparent 70%),
+        radial-gradient(ellipse 46% 44% at 50% 53%,
+            rgb(240 148 68 / 0.16) 0%, rgb(230 126 54 / 0.06) 46%, rgb(230 126 54 / 0) 74%);
+}
+.scene-lantern-light::before, .scene-lantern-light::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+.scene-lantern-light::before {
+    background:
+        radial-gradient(ellipse 22% 22% at 50% 48%,
+            rgb(255 214 134 / 0.64) 0%, rgb(252 176 88 / 0.40) 34%,
+            rgb(242 140 58 / 0.16) 62%, rgb(238 128 52 / 0) 100%);
+}
+.scene-lantern-light::after {
+    background:
+        radial-gradient(ellipse 7.6% 8% at 50% 46%,
+            rgb(255 250 232 / 0.95) 0%, rgb(255 226 148 / 0.78) 38%,
+            rgb(255 188 98 / 0.32) 70%, rgb(255 176 92 / 0) 100%);
+}
 /* Warm light for each window pane. A translucent overlay avoids a full-stage
    backdrop read from a blend mode while the scene underneath keeps moving. */
 .window-glow {
@@ -212,7 +248,8 @@
     height: 15.9478%;
     clip-path: polygon(0% 0%, 100% 0%, 96.5035% 100%, 0% 70.4403%);
     background-image: radial-gradient(83.9161% 94.3396% at 60.8392% 33.9623%,
-        rgb(255 208 149 / 0.55) 0%, rgb(248 184 121 / 0.27) 55%, rgb(248 184 121 / 0) 100%);
+        rgb(255 200 124 / calc(0.55 + var(--nightness, 0) * 0.34)) 0%,
+        rgb(250 172 96 / calc(0.27 + var(--nightness, 0) * 0.26)) 55%, rgb(248 184 121 / 0) 100%);
 }
 .wg-middle {
     left: 22.7083%;
@@ -221,7 +258,8 @@
     height: 42.1264%;
     clip-path: polygon(0.8264% 0%, 100% 0%, 96.6942% 100%, 0% 78.8095%);
     background-image: radial-gradient(70.2479% 60.7143% at 49.1736% 45.2381%,
-        rgb(255 208 149 / 0.55) 0%, rgb(248 184 121 / 0.27) 55%, rgb(248 184 121 / 0) 100%);
+        rgb(255 200 124 / calc(0.55 + var(--nightness, 0) * 0.34)) 0%,
+        rgb(250 172 96 / calc(0.27 + var(--nightness, 0) * 0.26)) 55%, rgb(248 184 121 / 0) 100%);
     animation: window-light-breathe 12s ease-in-out var(--light-delay, 0s) infinite alternate;
     will-change: opacity;
 }
@@ -234,11 +272,13 @@
 }
 .wg-right-1 {
     background-image: radial-gradient(57.4324% 44.0678% at 41.4414% 45.0847%,
-        rgb(255 208 149 / 0.55) 0%, rgb(248 184 121 / 0.27) 55%, rgb(248 184 121 / 0) 100%);
+        rgb(255 200 124 / calc(0.55 + var(--nightness, 0) * 0.34)) 0%,
+        rgb(250 172 96 / calc(0.27 + var(--nightness, 0) * 0.26)) 55%, rgb(248 184 121 / 0) 100%);
 }
 .wg-right-2 {
     background-image: radial-gradient(33.7838% 37.2881% at 88.7387% 67.1186%,
-        rgb(255 208 149 / 0.55) 0%, rgb(248 184 121 / 0.27) 55%, rgb(248 184 121 / 0) 100%);
+        rgb(255 200 124 / calc(0.55 + var(--nightness, 0) * 0.34)) 0%,
+        rgb(250 172 96 / calc(0.27 + var(--nightness, 0) * 0.26)) 55%, rgb(248 184 121 / 0) 100%);
     animation: window-light-breathe 12s ease-in-out var(--light-delay, 0s) infinite alternate;
     will-change: opacity;
 }
@@ -268,20 +308,22 @@
 }
 /* All fog gradients share one layer instead of three separately animated ones. */
 .scene-mist {
+    --mist-base: 0;
     z-index: 2;
-    opacity: 0;
+    /* Pale daytime fog used to turn night blacks into milky grey over the face;
+       thin it out as --nightness rises instead of repainting gradients. */
+    opacity: calc(var(--mist-base) * (1 - var(--nightness, 0) * 0.75));
     background:
         linear-gradient(0deg, rgb(190 218 238 / 0.32), transparent 32%),
         radial-gradient(ellipse at 70% 100%, rgb(182 213 235 / 0.27), transparent 55%),
         radial-gradient(ellipse 45% 16% at 28% 78%, rgb(207 230 242 / 0.28), transparent 75%),
         radial-gradient(ellipse 38% 12% at 78% 87%, rgb(206 226 239 / 0.22), transparent 75%),
         radial-gradient(ellipse 50% 13% at 56% 88%, rgb(220 237 247 / 0.2), transparent 75%);
-    transition: opacity 800ms ease;
 }
-.hero-scene[data-weather="light-rain"] .scene-mist { opacity: 0.5; }
-.hero-scene[data-weather="heavy-rain"] .scene-mist { opacity: 0.8; }
+.hero-scene[data-weather="light-rain"] { --mist-base: 0.5; }
+.hero-scene[data-weather="heavy-rain"] { --mist-base: 0.8; }
 .hero-scene[data-weather="snow"] .scene-mist {
-    opacity: 0.65;
+    --mist-base: 0.65;
     background: linear-gradient(0deg, rgb(225 240 250 / 0.45), transparent 24%);
 }
 @keyframes cloud-drift {
@@ -296,7 +338,7 @@
     transition: --sun-x 850ms ease, --sun-y 850ms ease, --sun-color 850ms ease,
         --sun-glow 850ms ease, --grade-center 850ms ease, --grade-edge 850ms ease,
         --weather-color 850ms ease, --weather-veil 850ms ease, --window-glow 850ms ease,
-        --beam-strength 850ms ease;
+        --beam-strength 850ms ease, --nightness 850ms ease;
 }
 .scene-light-ready .rain-base,
 .scene-light-ready .rain-plate,
