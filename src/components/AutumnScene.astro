@@ -1,0 +1,67 @@
+---
+import source from "../assets/images/autumn-scene/source.jpg?url";
+import plate from "../assets/images/autumn-scene/layers/plate.webp?url";
+import backdrop from "../assets/images/autumn-scene/layers/backdrop.webp?url";
+import atlas from "../assets/images/autumn-scene/layers/leaves.webp?url";
+import manifest from "../assets/images/autumn-scene/layers/manifest.json";
+
+const images = import.meta.glob<string>("../assets/images/autumn-scene/layers/*.webp", {
+	eager: true, query: "?url", import: "default",
+});
+type Leaf = (typeof manifest.leaves)[number];
+function atlasStyle(leaf: Leaf) {
+	const { atlasWidth, atlasHeight } = manifest;
+	return `background-size:${atlasWidth / leaf.width * 100}% ${atlasHeight / leaf.height * 100}%;` +
+		`background-position:${leaf.atlasX / (atlasWidth - leaf.width) * 100}% ${leaf.atlasY / (atlasHeight - leaf.height) * 100}%`;
+}
+function noise(seed: number) {
+	const n = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
+	return n - Math.floor(n);
+}
+const falling = manifest.leaves.filter((leaf) => leaf.width >= 15 && leaf.height >= 12);
+const drifting = Array.from({ length: 22 }, (_, i) => {
+	const leaf = falling[(i * 13 + 7) % falling.length];
+	const duration = 13 + noise(i + 4) * 12;
+	return { leaf, x: noise(i + 10) * 100, duration, delay: -noise(i + 31) * duration,
+		size: 9 + noise(i + 19) * 15, drift: 12 + noise(i + 51) * 28, spin: 140 + noise(i + 71) * 260 };
+});
+---
+
+<div class="autumn-scene" aria-hidden="true" style={`--leaf-atlas:url('${atlas}')`}>
+	<img class="autumn-backdrop" src={backdrop} alt="" />
+	<div class="autumn-scene-art" data-scene-art>
+		<img class="autumn-original" src={source} width="1930" height="1080" alt="" />
+		<div class="autumn-layer-stack" data-scene-layer-stack>
+			<img class="autumn-plate" data-layer-src={plate} width="1930" height="1080" alt="" />
+			{manifest.layers.map((layer) => (
+				<div class="autumn-character-layer" style={
+					`left:${layer.x / 1930 * 100}%;top:${layer.y / 1080 * 100}%;width:${layer.width / 1930 * 100}%;height:${layer.height / 1080 * 100}%;` +
+					`transform-origin:${layer.pivotX / layer.width * 100}% ${layer.pivotY / layer.height * 100}%;` +
+					`--sway-angle:${layer.angle}deg;--sway-duration:${layer.duration}s;--sway-delay:${layer.delay}s`
+				}>
+					<img data-layer-src={images[`../assets/images/autumn-scene/layers/${layer.name}.webp`]} alt="" />
+				</div>
+			))}
+			<img class="autumn-atlas-preload" data-layer-src={atlas} alt="" />
+			{manifest.leaves.map((leaf, i) => (
+				<span class="autumn-leaf autumn-leaf-local" style={
+					`left:${leaf.x / 1930 * 100}%;top:${leaf.y / 1080 * 100}%;width:${leaf.width / 1930 * 100}%;height:${leaf.height / 1080 * 100}%;` +
+					`${atlasStyle(leaf)};--leaf-x:${4 + noise(i + 2) * 10}px;--leaf-y:${3 + noise(i + 9) * 9}px;` +
+					`--leaf-angle:${8 + noise(i + 15) * 18}deg;--leaf-time:${4 + noise(i + 22) * 5}s;--leaf-delay:${-noise(i + 38) * 8}s`
+				}></span>
+			))}
+		</div>
+	</div>
+	<div class="autumn-falling-leaves">
+		{drifting.map(({ leaf, x, duration, delay, size, drift, spin }) => (
+			<span class="autumn-leaf autumn-leaf-falling" style={
+				`--fall-x:${x}%;--fall-time:${duration}s;--fall-delay:${delay}s;--fall-size:${size}px;` +
+				`--fall-height:${size * leaf.height / leaf.width}px;--fall-drift:${drift}cqh;--fall-spin:${spin}deg;${atlasStyle(leaf)}`
+			}></span>
+		))}
+	</div>
+</div>
+
+<script>
+	import "../scripts/scene-layers";
+</script>

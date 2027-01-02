@@ -1,0 +1,124 @@
+/* Shared surfaces */
+:root {
+    --surface-border: oklch(0.85 0.035 var(--hue) / 0.65);
+    --surface-shadow: 0 8px 26px oklch(0.35 0.06 var(--hue) / 0.08);
+    --surface-shadow-hover: 0 16px 38px oklch(0.35 0.07 var(--hue) / 0.15);
+}
+
+:root.dark {
+    --surface-border: oklch(0.42 0.035 var(--hue) / 0.65);
+    --surface-shadow: 0 8px 26px rgb(0 0 0 / 0.16);
+    --surface-shadow-hover: 0 16px 38px rgb(0 0 0 / 0.28);
+}
+
+html {
+    background-image: radial-gradient(ellipse at 90% 30%, oklch(0.82 0.07 var(--hue) / 0.18), transparent 42%);
+    background-attachment: fixed;
+}
+
+/* Navigation */
+.site-navigation {
+    border: 1px solid var(--surface-border);
+    border-top: 0;
+    box-shadow: var(--surface-shadow);
+    background: color-mix(in oklch, var(--card-bg) 96%, transparent);
+}
+
+.nav-brand-mark {
+    display: grid;
+    place-items: center;
+    width: 2.3rem;
+    height: 2.3rem;
+    border-radius: 0.8rem;
+    color: white;
+    background: linear-gradient(145deg, oklch(0.71 0.15 var(--hue)), oklch(0.56 0.17 calc(var(--hue) + 32)));
+    box-shadow: 0 4px 12px oklch(0.6 0.15 var(--hue) / 0.28);
+}
+
+.nav-brand-text { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.1; }
+.nav-brand-text > span { color: var(--deep-text); font-size: 1.15rem; }
+.dark .nav-brand-text > span { color: white; }
+.nav-brand-text small { margin-top: 0.2rem; color: var(--btn-content); font-size: 0.54rem; letter-spacing: 0.12em; }
+.nav-link { letter-spacing: 0.02em; }
+
+/* Author card */
+.profile-card {
+    position: relative;
+    padding: 1.25rem;
+    border: 1px solid var(--surface-border);
+    box-shadow: var(--surface-shadow);
+}
+
+.profile-card::before {
+    content: "";
+    position: absolute;
+    inset: 0 1.25rem auto;
+    height: 2px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, #8fd5dc, var(--primary), transparent);
+}
+
+.profile-heading { display: flex; align-items: center; gap: 0.9rem; }
+.profile-card .profile-avatar {
+    display: block;
+    flex: 0 0 5.25rem;
+    width: 5.25rem;
+    height: 5.25rem;
+    overflow: hidden;
+    border: 2px solid color-mix(in oklch, var(--primary) 45%, var(--card-bg));
+    border-radius: 50%;
+    box-shadow: 0 4px 16px oklch(0.55 0.1 var(--hue) / 0.16);
+}
+
+.profile-card .profile-avatar img { animation: none; object-fit: cover; transition: transform 350ms ease; }
+.profile-details { min-width: 0; }
+.profile-label { display: flex; align-items: center; gap: 0.4rem; color: var(--btn-content); font-size: 0.72rem; font-weight: 700; }
+.profile-label span { width: 0.4rem; height: 0.4rem; border-radius: 50%; background: var(--primary); }
+.profile-name { margin: 0.2rem 0; font-size: 1.45rem; font-weight: 750; line-height: 1.15; }
+.profile-bio { color: var(--btn-content); font-size: 0.85rem; overflow-wrap: anywhere; }
+.profile-links { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; padding-top: 0.9rem; border-top: 1px solid var(--surface-border); }
+.profile-links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.4rem 0.65rem;
+    border-radius: 0.65rem;
+    background: var(--btn-regular-bg);
+    color: var(--btn-content);
+    font-size: 0.8rem;
+    font-weight: 600;
+    transition: background 200ms, translate 200ms;
+}
+.profile-links a svg { width: 1rem; height: 1rem; }
+.profile-links a:hover { background: var(--btn-regular-bg-hover); }
+
+/* Article cards */
+.post-list { scroll-margin-top: 1rem; }
+.post-list > .post-card {
+    border: 1px solid var(--surface-border);
+    box-shadow: var(--surface-shadow);
+    transition: translate 280ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 280ms ease, border-color 280ms ease;
+}
+.post-list > .post-card:focus-within { border-color: var(--primary); }
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .post-list > .post-card:hover { translate: 0 -4px; box-shadow: var(--surface-shadow-hover); }
+    .profile-card .profile-avatar:hover img { animation: none; transform: scale(1.06); }
+    .profile-links a:hover { translate: 0 -2px; }
+}
+
+@media (max-width: 767px) {
+    .nav-brand-text small { display: none; }
+    .profile-card { padding: 1rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .profile-card .profile-avatar img, .profile-links a,
+    .post-list > .post-card {
+        animation: none !important;
+        transition: none !important;
+        translate: none !important;
+    }
+    .onload-animation { animation: none !important; opacity: 1 !important; }
+    html.is-changing .transition-swup-fade { transition: none !important; }
+}

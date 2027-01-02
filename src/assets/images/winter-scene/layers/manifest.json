@@ -1,0 +1,38 @@
+[
+  {
+    "name": "ponytail",
+    "x": 1000,
+    "y": 14,
+    "width": 442,
+    "height": 1066,
+    "pivotX": 10,
+    "pivotY": 62,
+    "angle": 1.05,
+    "duration": 6.8,
+    "delay": -1.4
+  },
+  {
+    "name": "side-locks",
+    "x": 739,
+    "y": 368,
+    "width": 187,
+    "height": 188,
+    "pivotX": 80,
+    "pivotY": 37,
+    "angle": 1.9,
+    "duration": 5.3,
+    "delay": -2.2
+  },
+  {
+    "name": "sleeve",
+    "x": 245,
+    "y": 724,
+    "width": 510,
+    "height": 356,
+    "pivotX": 525,
+    "pivotY": -83,
+    "angle": 1.0,
+    "duration": 7.1,
+    "delay": -3.0
+  }
+]

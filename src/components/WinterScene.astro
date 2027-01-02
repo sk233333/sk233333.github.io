@@ -1,0 +1,56 @@
+---
+import source from "../assets/images/winter-scene/source.jpg?url";
+import plate from "../assets/images/winter-scene/layers/plate.webp?url";
+import backdrop from "../assets/images/winter-scene/layers/backdrop.webp?url";
+import layers from "../assets/images/winter-scene/layers/manifest.json";
+
+const images = import.meta.glob<string>("../assets/images/winter-scene/layers/*.webp", {
+	eager: true, query: "?url", import: "default",
+});
+function noise(seed: number) {
+	const n = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
+	return n - Math.floor(n);
+}
+const depths = [
+	{ name: "far", count: 90, minSize: 0.9, sizeRange: 1.3, minTime: 18, timeRange: 12, drift: 8, opacity: 0.48 },
+	{ name: "middle", count: 48, minSize: 2, sizeRange: 2, minTime: 11, timeRange: 8, drift: 17, opacity: 0.65 },
+	{ name: "near", count: 27, minSize: 4, sizeRange: 5, minTime: 6, timeRange: 5, drift: 32, opacity: 0.6 },
+];
+---
+
+<div class="winter-scene" aria-hidden="true">
+	<img class="winter-backdrop" src={backdrop} alt="" />
+	<div class="winter-scene-art" data-scene-art>
+		<img class="winter-original" src={source} width="1747" height="1080" alt="" />
+		<div class="winter-layer-stack" data-scene-layer-stack>
+			<img class="winter-plate" data-layer-src={plate} width="1747" height="1080" alt="" />
+			{layers.map((layer) => (
+				<div class="winter-character-layer" style={
+					`left:${layer.x / 1747 * 100}%;top:${layer.y / 1080 * 100}%;width:${layer.width / 1747 * 100}%;height:${layer.height / 1080 * 100}%;` +
+					`transform-origin:${layer.pivotX / layer.width * 100}% ${layer.pivotY / layer.height * 100}%;` +
+					`--winter-angle:${layer.angle}deg;--winter-time:${layer.duration}s;--winter-delay:${layer.delay}s`
+				}>
+					<img data-layer-src={images[`../assets/images/winter-scene/layers/${layer.name}.webp`]} alt="" />
+				</div>
+			))}
+		</div>
+	</div>
+	<div class="winter-haze"></div>
+	{depths.map((depth, layerIndex) => (
+		<div class={`winter-snow winter-snow-${depth.name}`}>
+			{Array.from({ length: depth.count }, (_, i) => {
+				const seed = i + 1 + layerIndex * 151;
+				const duration = depth.minTime + noise(seed + 7) * depth.timeRange;
+				return <span style={
+					`--snow-x:${noise(seed + 17) * 112 - 3}%;--snow-size:${depth.minSize + noise(seed + 29) * depth.sizeRange}px;` +
+					`--snow-time:${duration}s;--snow-delay:${-noise(seed + 41) * duration}s;` +
+					`--snow-drift:${-depth.drift * (0.55 + noise(seed + 53) * 0.65)}cqh;--snow-opacity:${depth.opacity * (0.6 + noise(seed + 61) * 0.4)}`
+				}></span>;
+			})}
+		</div>
+	))}
+</div>
+
+<script>
+	import "../scripts/scene-layers";
+</script>

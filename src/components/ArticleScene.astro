@@ -1,0 +1,55 @@
+---
+import field from "../assets/images/article-scene/misty-field.jpg?url";
+import plate from "../assets/images/article-scene/layers/plate.webp?url";
+import layers from "../assets/images/article-scene/layers/manifest.json";
+
+const layerImages = import.meta.glob<string>("../assets/images/article-scene/layers/*.webp", {
+	eager: true, query: "?url", import: "default",
+});
+
+// Deterministic positions keep the same distribution across page transitions.
+function noise(seed: number) {
+	const value = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
+	return value - Math.floor(value);
+}
+const motes = Array.from({ length: 155 }, (_, i) => {
+	const depth = noise(i + 3);
+	const duration = 14 + (1 - depth) * 17;
+	return {
+		x: noise(i + 11) * 104 - 2,
+		delay: -noise(i + 29) * duration,
+		duration,
+		size: 1 + depth * 2.1,
+		opacity: 0.22 + depth * 0.53,
+		drift: (noise(i + 57) - 0.38) * 40,
+	};
+});
+---
+
+<div class="article-scene" aria-hidden="true">
+	<div class="article-scene-art" data-scene-art>
+		<img class="article-scene-image" src={field} width="1744" height="856" alt="" />
+		<div class="article-layer-stack" data-scene-layer-stack>
+			<img class="article-layer-plate" data-layer-src={plate} width="1744" height="856" alt="" />
+			{layers.map((layer) => (
+				<div class="article-wind-layer" style={
+					`left:${layer.x / 1744 * 100}%;top:${layer.y / 856 * 100}%;width:${layer.width / 1744 * 100}%;height:${layer.height / 856 * 100}%;` +
+					`transform-origin:${layer.pivotX / layer.width * 100}% ${layer.pivotY / layer.height * 100}%;` +
+					`--sway-angle:${layer.angle}deg;--sway-duration:${layer.duration}s;--sway-delay:${layer.delay}s`
+				}>
+					<img data-layer-src={layerImages[`../assets/images/article-scene/layers/${layer.name}.webp`]} alt="" />
+				</div>
+			))}
+		</div>
+	</div>
+	<div class="article-scene-mist"></div>
+	<div class="article-scene-motes">
+		{motes.map((mote) => (
+			<span style={`--mote-x:${mote.x}%;--mote-delay:${mote.delay}s;--mote-duration:${mote.duration}s;--mote-size:${mote.size}px;--mote-opacity:${mote.opacity};--mote-drift:${mote.drift}px`} />
+		))}
+	</div>
+</div>
+
+<script>
+	import "../scripts/scene-layers";
+</script>

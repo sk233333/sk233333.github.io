@@ -1,0 +1,145 @@
+---
+import daylight from "../assets/images/rain-scene/daylight.webp?url";
+import plate from "../assets/images/rain-scene/scene-plate.webp?url";
+import hairBack from "../assets/images/rain-scene/hair-back.webp?url";
+import hairMiddle from "../assets/images/rain-scene/hair-middle.webp?url";
+import hairFront from "../assets/images/rain-scene/hair-front.webp?url";
+import clothMain from "../assets/images/rain-scene/cloth-main.webp?url";
+import clothUpper from "../assets/images/rain-scene/cloth-upper.webp?url";
+import windowLeft from "../assets/images/rain-scene/window-left.webp?url";
+import windowRight from "../assets/images/rain-scene/window-right.webp?url";
+import blink from "../assets/images/rain-scene/blink.webp?url";
+import { siteConfig } from "../config";
+
+const hairLayers = [
+	{ sprite: hairBack, x: 335, y: 535, width: 215, height: 280, duration: 4800 },
+	{ sprite: hairMiddle, x: 335, y: 420, width: 315, height: 215, duration: 4100 },
+	{ sprite: hairFront, x: 515, y: 420, width: 120, height: 155, duration: 3500 },
+];
+const fabricLayers = [
+	{ sprite: clothMain, x: 810, y: 480, width: 1110, height: 517, duration: 8800 },
+	{ sprite: clothUpper, x: 1475, y: 20, width: 445, height: 305, duration: 11200 },
+];
+const windowLayers = [
+	{ sprite: windowLeft, x: 895, y: 0, width: 215, height: 520 },
+	{ sprite: windowRight, x: 1250, y: 45, width: 235, height: 595 },
+];
+
+// Three depth tiers keep drops and flakes from reading as one flat sheet.
+const drops = Array.from({ length: 120 }, (_, i) => {
+	const hash = (i * 53 + 17) % 100;
+	const tier = hash < 45 ? "far" : hash < 80 ? "mid" : "near";
+	return {
+		x: ((i * 73 + 19) % 101),
+		delay: -((i * 37 % 180) / 100),
+		duration: 0.85 + (i % 7) * 0.14,
+		length: 12 + (i % 6) * 3,
+		tier,
+	};
+});
+const flakes = Array.from({ length: 76 }, (_, i) => ({
+	x: (i * 67 + 13) % 101,
+	delay: -(i * 29 % 900) / 100,
+	duration: 4.5 + (i % 7) * 0.8,
+	size: 2 + (i % 5),
+	tier: i % 5 === 0 ? "near" : i % 3 === 0 ? "far" : "mid",
+	variant: ["a", "b", "c"][i % 3],
+}));
+const ripples = [[75, 805], [175, 856], [286, 918], [332, 846], [805, 937], [924, 895], [130, 949], [740, 868]].map(([x, y], i) => {
+	const rx = 10 + i % 3 * 3;
+	const ry = 2.5 + i % 2;
+	return {
+		left: (x - rx) / 1920 * 100,
+		top: (y - ry) / 997 * 100,
+		width: rx * 2 / 1920 * 100,
+		height: ry * 2 / 997 * 100,
+		delay: -i * 0.37,
+		speed: i % 2 === 0 ? 1 : 1.15,
+	};
+});
+// Positions and travel vectors follow the umbrella ribs in the source image.
+const beads = [
+	[465, 302, -27, 43], [536, 282, 5, 48], [603, 295, 22, 43],
+	[665, 321, 31, 39], [385, 357, -32, 43], [717, 381, 27, 37],
+	[333, 432, -22, 32],
+];
+---
+
+<section class="hero-scene" aria-label="博客首页" data-time="auto" data-weather="light-rain">
+	<div class="rain-art" aria-hidden="true">
+		<div class="rain-stage">
+			<img class="rain-base" src={daylight} width="1920" height="997" alt="" fetchpriority="high" />
+			<img class="rain-plate" src={plate} width="1920" height="997" alt="" />
+			{windowLayers.map((layer, index) => (
+				<img class:list={["rain-window", { "rain-window-right": index === 1 }]} src={layer.sprite} width={layer.width} height={layer.height}
+					data-x={layer.x} data-y={layer.y} alt=""
+					style={`left:${layer.x / 1920 * 100}%;top:${layer.y / 997 * 100}%;width:${layer.width / 1920 * 100}%;height:${layer.height / 997 * 100}%`}>
+			))}
+			{fabricLayers.map((layer) => (
+				<canvas class="rain-cloth" width={layer.width} height={layer.height}
+					data-sprite={layer.sprite} data-duration={layer.duration} data-frames="8"
+					data-x={layer.x} data-y={layer.y} data-w={layer.width} data-h={layer.height}
+					style={`left:${layer.x / 1920 * 100}%;top:${layer.y / 997 * 100}%;width:${layer.width / 1920 * 100}%;height:${layer.height / 997 * 100}%`}>
+				</canvas>
+			))}
+			{hairLayers.map((layer) => (
+				<canvas class="rain-hair" width={layer.width} height={layer.height}
+					data-sprite={layer.sprite} data-duration={layer.duration} data-frames="16"
+					data-x={layer.x} data-y={layer.y} data-w={layer.width} data-h={layer.height}
+					style={`left:${layer.x / 1920 * 100}%;top:${layer.y / 997 * 100}%;width:${layer.width / 1920 * 100}%;height:${layer.height / 997 * 100}%`}>
+				</canvas>
+			))}
+			<div class="scene-window-glow" aria-hidden="true">
+				<span class="window-glow wg-left"></span>
+				<span class="window-glow wg-middle" style="--light-delay:-3.7s"></span>
+				<span class="window-glow wg-right-1"></span>
+				<span class="window-glow wg-right-2" style="--light-delay:-7.4s"></span>
+			</div>
+			<div class="umbrella-water" aria-hidden="true">
+				{beads.map(([x, y, dx, dy], i) => (
+					<span class="umbrella-bead" style={`left:${x / 1920 * 100}%;top:${y / 997 * 100}%;width:${(1.5 + i % 2 * 0.4) * 2 / 1920 * 100}%;height:${(2.5 + i % 2 * 0.5) * 2 / 997 * 100}%;--bead-x:${(dx / 1920 * 100).toFixed(3)}cqw;--bead-y:${(dy / 997 * 100).toFixed(3)}cqh;--bead-delay:${-i * 1.31}s;--bead-duration:${5.5 + i % 3 * 0.8}s`}></span>
+				))}
+			</div>
+			<div class="scene-ripples">
+				{ripples.map((ripple) => (
+					<span class="scene-ripple" style={`left:${ripple.left}%;top:${ripple.top}%;width:${ripple.width}%;height:${ripple.height}%;--ripple-delay:${ripple.delay}s;--ripple-duration:${(2.4 * ripple.speed).toFixed(2)}s`}></span>
+				))}
+			</div>
+			<img class="rain-blink" src={blink} width="68" height="28" alt="" />
+		</div>
+	</div>
+	<div class="scene-grade" aria-hidden="true"></div>
+	<div class="scene-light" aria-hidden="true"></div>
+	<div class="scene-clouds" aria-hidden="true"></div>
+	<div class="scene-mist" aria-hidden="true"></div>
+	<div class="rain-effects" aria-hidden="true">
+		{drops.map((drop, index) => (
+			<span class:list={["rain-drop", `rain-drop-${drop.tier}`, { "rain-drop-extra": index >= 48 }]}
+				style={`--drop-x:${drop.x}%;--drop-delay:${drop.delay}s;--drop-duration:${drop.duration}s;--drop-length:${drop.length}px`}>
+			</span>
+		))}
+	</div>
+	<div class="snow-effects" aria-hidden="true">
+		{flakes.map((flake) => (
+			<span class:list={["snow-flake", `snow-flake-${flake.tier}`, `snow-flake-${flake.variant}`]}
+				style={`--flake-x:${flake.x}%;--flake-delay:${flake.delay}s;--flake-duration:${flake.duration}s;--flake-size:${flake.size}px`}></span>
+		))}
+	</div>
+	<div class="hero-content">
+		<div class="hero-copy">
+			<div class="hero-kicker"><span></span> PERSONAL BLOG</div>
+			<h1>{siteConfig.title}<span> 的博客</span></h1>
+			<p>记录技术笔记，收藏日常灵感。</p>
+			<a class="hero-link" href="#latest-posts">
+				浏览最新文章
+				<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+					<path d="M12 4v15m-6-6 6 6 6-6" stroke-linecap="round" stroke-linejoin="round" />
+				</svg>
+			</a>
+		</div>
+	</div>
+</section>
+
+<script>
+	import "../scripts/rain-scene";
+</script>

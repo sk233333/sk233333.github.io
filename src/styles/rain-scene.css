@@ -1,0 +1,592 @@
+/* Typed properties allow the direction and color of the light to transition. */
+@property --sun-x { syntax: "<percentage>"; inherits: true; initial-value: 57%; }
+@property --sun-y { syntax: "<percentage>"; inherits: true; initial-value: 0%; }
+@property --sun-color { syntax: "<color>"; inherits: true; initial-value: #fff6e1; }
+@property --sun-glow { syntax: "<number>"; inherits: true; initial-value: 0.12; }
+@property --grade-center { syntax: "<color>"; inherits: true; initial-value: rgb(0 0 0 / 0); }
+@property --grade-edge { syntax: "<color>"; inherits: true; initial-value: rgb(10 20 44 / 0.12); }
+@property --weather-color { syntax: "<color>"; inherits: true; initial-value: #86a5c0; }
+@property --weather-veil { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --window-glow { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --beam-strength { syntax: "<number>"; inherits: true; initial-value: 0; }
+
+/* The home page scene */
+.hero-scene {
+    display: none;
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    isolation: isolate;
+    background: #809eaf;
+}
+
+.enable-banner.is-home .hero-scene { display: block; }
+.enable-banner.is-home #banner { visibility: hidden; }
+
+.rain-art {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    container-type: size;
+}
+
+/* Grade only the static illustration layers here. Canvas layers are graded
+   when they are drawn, so redrawing a sprite never re-filters the banner. */
+.rain-base, .rain-plate, .rain-window, .rain-blink,
+.umbrella-bead, .scene-ripple {
+    filter: brightness(var(--scene-brightness, 1)) saturate(var(--scene-saturation, 1));
+}
+
+/* All illustration layers share the source image's coordinate system. */
+.rain-stage {
+    --stage-width: max(110cqw, 211.82cqh);
+    --stage-anchor: -50%;
+    --stage-float-range: clamp(3px, 1.1cqw, 26px);
+    --stage-pointer-range: clamp(5px, 1.8cqw, 44px);
+    --stage-edge: clamp(10px, 3.5cqw, 80px);
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: var(--stage-width);
+    aspect-ratio: 1920 / 997;
+    transform: translate(var(--stage-anchor), -50%);
+    translate: calc(var(--window-look-x, 0) * var(--stage-pointer-range)) 0;
+    animation: scene-float 8.5s ease-in-out infinite alternate;
+}
+/* Translate the composed scene together, keeping all cutouts aligned. */
+@keyframes scene-float {
+    from { transform: translate(calc(var(--stage-anchor) - var(--stage-float-range)), -50%); }
+    to { transform: translate(calc(var(--stage-anchor) + var(--stage-float-range)), -50%); }
+}
+.hero-scene.scene-offscreen .rain-stage { animation-play-state: paused; }
+
+.rain-base, .rain-plate { display: block; width: 100%; height: 100%; }
+.rain-plate {
+    position: absolute;
+    inset: 0;
+    visibility: hidden;
+}
+.rain-hair, .rain-cloth, .rain-window {
+    position: absolute;
+    visibility: hidden;
+}
+/* The plate is required; every moving layer appears once its own image is
+   ready, and a failed sprite falls back to its crop of the full illustration. */
+.scene-layers-ready .rain-plate,
+.scene-layers-ready .rain-hair.is-ready,
+.scene-layers-ready .rain-cloth.is-ready,
+.scene-layers-ready .rain-window.is-ready { visibility: visible; }
+
+/* Each leaf pivots at its own fixed hinge. The wall and window openings stay put.
+   The autonomous breeze animates the individual `rotate` property, which stays
+   on the compositor; animating a custom property forced a style recalc per frame. */
+.rain-window {
+    transform-origin: 5% 50%;
+    transform: perspective(1400px) rotateY(calc(var(--window-look-x, 0) * -12deg + var(--window-look-y, 0) * 1.5deg));
+    rotate: y 0deg;
+    animation: window-breeze 6.7s ease-in-out infinite alternate;
+    pointer-events: none;
+}
+.rain-window-right {
+    transform: perspective(1400px) rotateY(calc(var(--window-look-x, 0) * -15deg + var(--window-look-y, 0) * 1.8deg));
+    animation-duration: 8.3s;
+    animation-delay: -3s;
+}
+@keyframes window-breeze {
+    from { rotate: y -1.8deg; }
+    to { rotate: y 1.8deg; }
+}
+
+.rain-blink {
+    position: absolute;
+    left: 27.604167%;
+    top: 47.642929%;
+    width: 3.541667%;
+    height: 2.808425%;
+    opacity: 0;
+}
+.is-blinking .rain-blink { animation: eye-blink 480ms linear both; }
+
+/* Close quickly, hold, then open a little slower with a small lid travel. */
+@keyframes eye-blink {
+    0% { opacity: 0; transform: translateY(-1.5px); }
+    16% { opacity: 1; transform: translateY(0); }
+    42% { opacity: 1; transform: translateY(1px); }
+    100% { opacity: 0; transform: translateY(2.5px); }
+}
+
+/* Water gathers, then slides down the umbrella ribs in the illustration's coordinates. */
+.umbrella-water {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    container-type: size;
+    transition: opacity 260ms ease, visibility 0s linear 260ms;
+}
+.hero-scene[data-weather="light-rain"] .umbrella-water,
+.hero-scene[data-weather="heavy-rain"] .umbrella-water {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 260ms ease, visibility 0s;
+}
+.hero-scene:not([data-weather="light-rain"]):not([data-weather="heavy-rain"]) .umbrella-bead { animation-play-state: paused; }
+.umbrella-bead {
+    position: absolute;
+    display: block;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at 32% 25%,
+        rgb(255 255 255 / 0.95) 0%, rgb(215 239 255 / 0.6) 55%, rgb(189 216 236 / 0.05) 100%);
+    opacity: 0;
+    animation: bead-slide var(--bead-duration) linear var(--bead-delay) infinite;
+}
+@keyframes bead-slide {
+    0%, 10% { transform: translate(-50%, -50%) translate(0, 0) scale(0.72); opacity: 0; }
+    18% { transform: translate(-50%, -50%) translate(0, 0) scale(1.12); opacity: 0.68; animation-timing-function: ease-out; }
+    30% { transform: translate(-50%, -50%) translate(0, 0) scale(1); opacity: 0.82; animation-timing-function: linear; }
+    58% { transform: translate(-50%, -50%) translate(calc(var(--bead-x) * 0.3), calc(var(--bead-y) * 0.2)) scale(0.96); opacity: 0.62; animation-timing-function: ease-in; }
+    92%, 100% { transform: translate(-50%, -50%) translate(var(--bead-x), var(--bead-y)) scale(0.7); opacity: 0; }
+}
+
+/* Shade and light are ordinary translucent layers. On low-end GPUs a
+   full-screen blend mode reads the whole backdrop every frame; a dark blue
+   vignette and warm translucent light land close to multiply/screen at a
+   fraction of the cost. */
+.scene-grade, .scene-light, .scene-clouds, .scene-mist {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+.scene-grade {
+    z-index: 1;
+    background: radial-gradient(ellipse at var(--sun-x, 57%) var(--sun-y, 0%),
+        var(--grade-center, rgb(0 0 0 / 0)) 22%, var(--grade-edge, rgb(10 20 44 / 0.12)) 100%);
+}
+.scene-light {
+    z-index: 1;
+    /* A translucent warm wash stands in for a screen blend, which forced a
+       full-banner backdrop read on every frame. */
+}
+.scene-light::before, .scene-light::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+.scene-light::before {
+    background:
+        radial-gradient(ellipse at var(--sun-x, 57%) var(--sun-y, -20%),
+            color-mix(in srgb, var(--sun-color, #fff6e1) calc(var(--sun-glow, 0.12) * 100%), transparent), transparent 68%);
+}
+.scene-light::after {
+    opacity: var(--beam-strength, 0);
+    background:
+        linear-gradient(116deg, transparent 17%, rgb(255 222 170 / 0.55) 30%, transparent 43%),
+        linear-gradient(116deg, transparent 42%, rgb(255 234 197 / 0.35) 51%, transparent 62%);
+    mask-image: radial-gradient(ellipse at var(--sun-x, 57%) var(--sun-y, -20%), #000, transparent 82%);
+}
+/* Warm window light as small clipped layers; no animated SVG internals. */
+.scene-window-glow {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+.hero-scene.window-glow-off .scene-window-glow { display: none; }
+/* Warm light for each window pane. A translucent overlay avoids a full-stage
+   backdrop read from a blend mode while the scene underneath keeps moving. */
+.window-glow {
+    position: absolute;
+    display: block;
+    background-repeat: no-repeat;
+    opacity: var(--window-glow, 0);
+}
+.wg-left {
+    left: 0.4167%;
+    top: 0;
+    width: 7.4479%;
+    height: 15.9478%;
+    clip-path: polygon(0% 0%, 100% 0%, 96.5035% 100%, 0% 70.4403%);
+    background-image: radial-gradient(83.9161% 94.3396% at 60.8392% 33.9623%,
+        rgb(255 208 149 / 0.55) 0%, rgb(248 184 121 / 0.27) 55%, rgb(248 184 121 / 0) 100%);
+}
+.wg-middle {
+    left: 22.7083%;
+    top: 0;
+    width: 12.6042%;
+    height: 42.1264%;
+    clip-path: polygon(0.8264% 0%, 100% 0%, 96.6942% 100%, 0% 78.8095%);
+    background-image: radial-gradient(70.2479% 60.7143% at 49.1736% 45.2381%,
+        rgb(255 208 149 / 0.55) 0%, rgb(248 184 121 / 0.27) 55%, rgb(248 184 121 / 0) 100%);
+    animation: window-light-breathe 12s ease-in-out var(--light-delay, 0s) infinite alternate;
+    will-change: opacity;
+}
+.wg-right-1, .wg-right-2 {
+    left: 76.875%;
+    top: 23.9719%;
+    width: 23.125%;
+    height: 59.1775%;
+    clip-path: polygon(0% 0%, 100% 25.9322%, 100% 100%, 0% 72.2034%);
+}
+.wg-right-1 {
+    background-image: radial-gradient(57.4324% 44.0678% at 41.4414% 45.0847%,
+        rgb(255 208 149 / 0.55) 0%, rgb(248 184 121 / 0.27) 55%, rgb(248 184 121 / 0) 100%);
+}
+.wg-right-2 {
+    background-image: radial-gradient(33.7838% 37.2881% at 88.7387% 67.1186%,
+        rgb(255 208 149 / 0.55) 0%, rgb(248 184 121 / 0.27) 55%, rgb(248 184 121 / 0) 100%);
+    animation: window-light-breathe 12s ease-in-out var(--light-delay, 0s) infinite alternate;
+    will-change: opacity;
+}
+@keyframes window-light-breathe {
+    from { opacity: calc(var(--window-glow, 0) * 0.82); }
+    to { opacity: var(--window-glow, 0); }
+}
+.scene-clouds {
+    z-index: 1;
+    opacity: var(--weather-veil, 0);
+    overflow: hidden;
+}
+/* The cloud sheet is an oversized child translated on the compositor, so the
+   fog no longer repaints a full-size gradient on every frame. */
+.scene-clouds::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 120%;
+    height: 115%;
+    pointer-events: none;
+    background:
+        radial-gradient(ellipse at 20% 5%, var(--weather-color, #86a5c0), transparent 55%),
+        radial-gradient(ellipse at 75% 0%, var(--weather-color, #86a5c0), transparent 65%);
+    animation: cloud-drift 22s ease-in-out infinite alternate;
+}
+/* All fog gradients share one layer instead of three separately animated ones. */
+.scene-mist {
+    z-index: 2;
+    opacity: 0;
+    background:
+        linear-gradient(0deg, rgb(190 218 238 / 0.32), transparent 32%),
+        radial-gradient(ellipse at 70% 100%, rgb(182 213 235 / 0.27), transparent 55%),
+        radial-gradient(ellipse 45% 16% at 28% 78%, rgb(207 230 242 / 0.28), transparent 75%),
+        radial-gradient(ellipse 38% 12% at 78% 87%, rgb(206 226 239 / 0.22), transparent 75%),
+        radial-gradient(ellipse 50% 13% at 56% 88%, rgb(220 237 247 / 0.2), transparent 75%);
+    transition: opacity 800ms ease;
+}
+.hero-scene[data-weather="light-rain"] .scene-mist { opacity: 0.5; }
+.hero-scene[data-weather="heavy-rain"] .scene-mist { opacity: 0.8; }
+.hero-scene[data-weather="snow"] .scene-mist {
+    opacity: 0.65;
+    background: linear-gradient(0deg, rgb(225 240 250 / 0.45), transparent 24%);
+}
+@keyframes cloud-drift {
+    from { transform: translate3d(0, 0, 0); }
+    to { transform: translate3d(-16.7%, -1.3%, 0); }
+}
+.hero-scene[data-weather="sunny"] .scene-clouds,
+.hero-scene[data-weather="sunny"] .scene-mist,
+.hero-scene[data-weather="cloudy"] .scene-mist { display: none; }
+.hero-scene[data-weather="sunny"] .scene-clouds::before { animation-play-state: paused; }
+.scene-light-ready {
+    transition: --sun-x 850ms ease, --sun-y 850ms ease, --sun-color 850ms ease,
+        --sun-glow 850ms ease, --grade-center 850ms ease, --grade-edge 850ms ease,
+        --weather-color 850ms ease, --weather-veil 850ms ease, --window-glow 850ms ease,
+        --beam-strength 850ms ease;
+}
+.scene-light-ready .rain-base,
+.scene-light-ready .rain-plate,
+.scene-light-ready .rain-window,
+.scene-light-ready .rain-blink,
+.scene-light-ready .umbrella-bead,
+.scene-light-ready .scene-ripple { transition: filter 850ms ease; }
+
+.rain-effects, .snow-effects {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    overflow: hidden;
+    pointer-events: none;
+    container-type: size;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 260ms ease, visibility 0s linear 260ms;
+}
+.hero-scene[data-weather="light-rain"] .rain-effects,
+.hero-scene[data-weather="heavy-rain"] .rain-effects,
+.hero-scene[data-weather="snow"] .snow-effects {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 260ms ease, visibility 0s;
+}
+/* Inactive weather layers keep their DOM but stop advancing. */
+.hero-scene:not([data-weather="light-rain"]):not([data-weather="heavy-rain"]) .rain-drop,
+.hero-scene:not([data-weather="snow"]) .snow-flake { animation-play-state: paused; }
+
+.rain-drop {
+    position: absolute;
+    top: -15%;
+    left: var(--drop-x);
+    z-index: var(--drop-z, 1);
+    width: var(--drop-width, 1px);
+    height: calc(var(--drop-length) * var(--drop-length-scale, 1) * var(--drop-heavy-scale, 1));
+    opacity: calc(var(--drop-opacity, 0.48) * var(--drop-heavy-opacity, 1));
+    --rain-drift: var(--drop-drift, -9cqh);
+    --rain-angle: var(--drop-angle, 12deg);
+    background: linear-gradient(transparent, rgb(235 248 255 / 0.95) 65%, transparent);
+    animation: rain-fall calc(var(--drop-duration) * var(--drop-speed, 1) * var(--drop-heavy-speed, 1)) linear var(--drop-delay) infinite;
+}
+/* Three depths: far drops are thin and slow, near drops are wider and quicker.
+   No per-drop blur filters are used; width and opacity carry the depth. */
+.rain-drop-far {
+    --drop-z: 0;
+    --drop-width: 1px;
+    --drop-opacity: 0.34;
+    --drop-length-scale: 0.78;
+    --drop-speed: 1.28;
+    --drop-drift: -7cqh;
+    --drop-angle: 10deg;
+}
+.rain-drop-mid {
+    --drop-z: 1;
+    --drop-width: 1px;
+    --drop-opacity: 0.5;
+    --drop-length-scale: 1;
+    --drop-speed: 1;
+    --drop-drift: -10cqh;
+    --drop-angle: 13deg;
+}
+.rain-drop-near {
+    --drop-z: 2;
+    --drop-width: 2px;
+    --drop-opacity: 0.42;
+    --drop-length-scale: 1.55;
+    --drop-speed: 0.72;
+    --drop-drift: -16cqh;
+    --drop-angle: 18deg;
+}
+.rain-drop-extra {
+    visibility: hidden;
+    animation-play-state: paused;
+}
+.hero-scene[data-weather="heavy-rain"] .rain-drop-extra {
+    visibility: visible;
+    animation-play-state: running;
+}
+.hero-scene[data-weather="heavy-rain"] .rain-drop {
+    --drop-heavy-scale: 1.45;
+    --drop-heavy-speed: 0.62;
+    --drop-heavy-opacity: 1.35;
+}
+@keyframes rain-fall {
+    from { transform: translate3d(0, 0, 0) rotate(var(--rain-angle)); }
+    to { transform: translate3d(var(--rain-drift), 125cqh, 0) rotate(var(--rain-angle)); }
+}
+.scene-ripples {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 260ms ease, visibility 0s linear 260ms;
+}
+.hero-scene[data-weather="light-rain"] .scene-ripples,
+.hero-scene[data-weather="heavy-rain"] .scene-ripples {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 260ms ease, visibility 0s;
+}
+.scene-ripple {
+    position: absolute;
+    box-sizing: border-box;
+    border: 1.4px solid #d6ebf4;
+    border-radius: 50%;
+    opacity: 0;
+    animation: ripple-spread var(--ripple-duration, 2.4s) ease-out var(--ripple-delay, 0s) infinite;
+}
+.scene-ripple:nth-child(n+5) { animation-duration: calc(var(--ripple-duration, 2.4s) + 0.35s); }
+.hero-scene[data-weather="heavy-rain"] .scene-ripple { animation-duration: 1.2s; }
+.hero-scene:not([data-weather="light-rain"]):not([data-weather="heavy-rain"]) .scene-ripple { animation-play-state: paused; }
+@keyframes ripple-spread {
+    0% { transform: scale(0.3); opacity: 0; }
+    18% { opacity: 0.55; }
+    100% { transform: scale(1.65); opacity: 0; }
+}
+.snow-flake {
+    position: absolute;
+    top: -5%;
+    left: var(--flake-x);
+    z-index: var(--flake-z, 1);
+    width: calc(var(--flake-size) * var(--flake-scale, 1));
+    height: calc(var(--flake-size) * var(--flake-scale, 1));
+    border-radius: 50%;
+    background: #f4faff;
+    opacity: var(--flake-opacity, 0.82);
+    box-shadow: 0 0 var(--flake-glow, 4px) rgb(225 242 255 / 0.65);
+    animation: snow-fall var(--flake-duration) linear var(--flake-delay) infinite;
+}
+.snow-flake-far { --flake-z: 0; --flake-scale: 0.72; --flake-opacity: 0.5; --flake-glow: 2px; }
+.snow-flake-mid { --flake-z: 1; --flake-scale: 1; --flake-opacity: 0.74; --flake-glow: 4px; }
+.snow-flake-near { --flake-z: 2; --flake-scale: 1.35; --flake-opacity: 0.88; --flake-glow: 7px; }
+.snow-flake-b { animation-name: snow-fall-b; }
+.snow-flake-c { animation-name: snow-fall-c; }
+@keyframes snow-fall {
+    0% { transform: translate3d(0, 0, 0); }
+    25% { transform: translate3d(3cqh, 30cqh, 0); }
+    50% { transform: translate3d(0, 58cqh, 0); }
+    75% { transform: translate3d(3cqh, 86cqh, 0); }
+    100% { transform: translate3d(0, 110cqh, 0); }
+}
+@keyframes snow-fall-b {
+    0% { transform: translate3d(0, 0, 0); }
+    30% { transform: translate3d(-2.6cqh, 32cqh, 0); }
+    58% { transform: translate3d(1.6cqh, 62cqh, 0); }
+    82% { transform: translate3d(-1cqh, 88cqh, 0); }
+    100% { transform: translate3d(-3.2cqh, 112cqh, 0); }
+}
+@keyframes snow-fall-c {
+    0% { transform: translate3d(0, 0, 0); }
+    18% { transform: translate3d(2.2cqh, 20cqh, 0); }
+    42% { transform: translate3d(-1.8cqh, 46cqh, 0); }
+    70% { transform: translate3d(2.6cqh, 76cqh, 0); }
+    100% { transform: translate3d(1.2cqh, 111cqh, 0); }
+}
+
+.hero-scene.scene-offscreen .rain-drop,
+.hero-scene.scene-offscreen .snow-flake,
+.hero-scene.scene-offscreen .scene-clouds::before,
+.hero-scene.scene-offscreen .scene-mist,
+.hero-scene.scene-offscreen .scene-ripple,
+.hero-scene.scene-offscreen .window-glow,
+.hero-scene.scene-offscreen .rain-window,
+.hero-scene.scene-offscreen .umbrella-bead {
+    animation-play-state: paused;
+}
+
+.hero-content {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    width: 100%;
+    max-width: var(--page-width);
+    height: 100%;
+    margin: auto;
+    padding: 4.5rem clamp(2rem, 5vw, 4.5rem) 3.5rem;
+    pointer-events: none;
+}
+
+/* Keep the title readable over the bright window without covering the figure. */
+.hero-content::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: min(52%, 60rem);
+    background: linear-gradient(90deg, transparent, rgb(20 39 59 / 0.2) 45%, rgb(20 39 59 / 0.46));
+    pointer-events: none;
+}
+
+.hero-copy {
+    position: relative;
+    color: #fff;
+    text-align: right;
+    text-shadow: 0 2px 15px rgb(19 41 63 / 0.7), 0 1px 3px rgb(19 41 63 / 0.5);
+}
+.hero-copy > * { animation: hero-arrive 650ms ease-out both; }
+.hero-copy h1 { animation-delay: 70ms; }
+.hero-copy p { animation-delay: 130ms; }
+.hero-copy .hero-link { animation-delay: 190ms; }
+@keyframes hero-arrive {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+.hero-kicker {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.65rem;
+    color: #e2f3ff;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+}
+.hero-kicker span { width: 1.8rem; height: 2px; border-radius: 2px; background: #c2e6ef; }
+.hero-copy h1 {
+    margin: 0.8rem 0 0.65rem;
+    font-size: clamp(3.4rem, 6.5vw, 6rem);
+    font-weight: 800;
+    line-height: 1.08;
+    letter-spacing: -0.055em;
+}
+.hero-copy h1 span { font-size: 0.58em; font-weight: 650; letter-spacing: -0.04em; }
+.hero-copy p { margin: 0; color: #eef6fc; font-size: clamp(1rem, 1.6vw, 1.3rem); letter-spacing: 0.04em; }
+.hero-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.7rem;
+    margin-top: 1.8rem;
+    padding: 0.7rem 1rem;
+    border: 1px solid rgb(235 247 255 / 0.55);
+    border-radius: 999px;
+    background: rgb(35 65 88 / 0.56);
+    color: #fff;
+    font-size: 0.9rem;
+    font-weight: 600;
+    pointer-events: auto;
+    transition: background 200ms, translate 200ms;
+}
+.hero-link svg { width: 1.1rem; height: 1.1rem; transition: transform 200ms ease; }
+.hero-link:hover { background: rgb(35 65 88 / 0.78); }
+.hero-link:hover svg, .hero-link:focus-visible svg { transform: translateY(3px); }
+.hero-link:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+
+@media (max-width: 767px) {
+    .rain-stage {
+        --stage-anchor: 0px;
+        left: clamp(calc(100cqw - var(--stage-width) + var(--stage-edge)),
+            calc(50cqw - var(--stage-width) * 0.28), calc(0px - var(--stage-edge)));
+    }
+    .hero-content { align-items: flex-end; padding: 5rem 1.5rem 5rem; }
+    .hero-content::before {
+        width: 100%;
+        background: linear-gradient(0deg, rgb(20 39 59 / 0.6), rgb(20 39 59 / 0.2) 38%, transparent 72%);
+    }
+    .hero-copy h1 { font-size: clamp(2.8rem, 11vw, 4.2rem); }
+    .hero-link { margin-top: 1rem; }
+    /* Thin the particle field and secondary fog on phones. */
+    .rain-effects .rain-drop:nth-child(3n+2),
+    .snow-effects .snow-flake:nth-child(4n+1) { display: none; }
+    .scene-mist { display: none; }
+    .scene-light::after { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rain-blink, .umbrella-water { display: none !important; }
+    .rain-drop, .snow-flake, .scene-clouds::before, .scene-ripple, .window-glow { animation: none; }
+    .hero-copy > * { animation: none; }
+    .hero-link svg { transition: none; }
+    .rain-window, .rain-window-right { transform: none; rotate: none; animation: none; }
+    .rain-stage, .scene-light-ready,
+    .rain-base, .rain-plate, .rain-window, .rain-blink,
+    .umbrella-bead, .scene-ripple,
+    .scene-window-glow, .scene-ripples,
+    .rain-effects, .snow-effects, .umbrella-water { transition: none; }
+    .rain-stage { animation: none; translate: none; }
+    .hero-link { transition: none; }
+}
+
+/* Preserve the image on browsers without container query units. */
+@supports not (width: 1cqw) {
+    .rain-stage { inset: 0; width: 100%; height: 100%; transform: none; translate: none; animation: none; }
+    .rain-base, .rain-plate { object-fit: cover; object-position: 28% center; }
+    .rain-plate, .scene-layers-ready .rain-plate, .rain-hair, .scene-layers-ready .rain-hair,
+    .rain-cloth, .scene-layers-ready .rain-cloth, .rain-window, .scene-layers-ready .rain-window,
+    .rain-blink, .scene-window-glow { display: none; }
+    .rain-effects, .snow-effects, .scene-ripples, .umbrella-water { display: none !important; }
+}

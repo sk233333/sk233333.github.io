@@ -3,6 +3,8 @@ import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
 import Icon from "@iconify/svelte";
 import { getDefaultHue, getHue, setHue } from "@utils/setting-utils";
+import SceneSettings from "./SceneSettings.svelte";
+import { siteConfig } from "@/config";
 
 let hue = getHue();
 const defaultHue = getDefaultHue();
@@ -16,7 +18,8 @@ $: if (hue || hue === 0) {
 }
 </script>
 
-<div id="display-setting" class="float-panel float-panel-closed absolute transition-all w-80 right-4 px-4 py-4">
+<div id="display-setting" inert class="float-panel float-panel-closed absolute transition-all w-80 right-4 px-4 py-4">
+    {#if !siteConfig.themeColor.fixed}
     <div class="flex flex-row gap-2 mb-3 items-center justify-between">
         <div class="flex gap-2 font-bold text-lg text-neutral-900 dark:text-neutral-100 transition relative ml-3
             before:w-1 before:h-4 before:rounded-md before:bg-[var(--primary)]
@@ -41,11 +44,18 @@ $: if (hue || hue === 0) {
         <input aria-label={i18n(I18nKey.themeColor)} type="range" min="0" max="360" bind:value={hue}
                class="slider" id="colorSlider" step="5" style="width: 100%">
     </div>
+    {/if}
+    <SceneSettings />
 </div>
 
 
 <style lang="stylus">
     #display-setting
+      width 20rem
+      max-width unquote("calc(100vw - 2rem)")
+      max-height unquote("calc(100dvh - 6rem)")
+      overflow-y auto
+      overscroll-behavior contain
       input[type="range"]
         -webkit-appearance none
         height 1.5rem

@@ -1,0 +1,118 @@
+/* Leave room for the figure between the navigation and the article cards. */
+:root {
+    --article-banner-height: clamp(22rem, max(52vh, 25vw), 48rem);
+}
+.main-content-shell { top: var(--main-panel-top); }
+.enable-banner.is-post:not(.is-home) #banner-wrapper {
+    height: calc(var(--banner-height-extend, 30vh) + var(--article-banner-height));
+}
+.enable-banner.is-post:not(.is-home) .main-content-shell {
+    top: calc(var(--article-banner-height) - 3.5rem);
+}
+.enable-banner.is-post:not(.is-home) #top-row {
+    height: calc(var(--article-banner-height) - 4.5rem);
+}
+
+/* The article artwork occupies the visible part of the shared banner. */
+.article-scene {
+    display: none;
+    position: absolute;
+    inset: var(--banner-height-extend, 30vh) 0 0;
+    overflow: hidden;
+    isolation: isolate;
+    container-type: size;
+    pointer-events: none;
+    background: #344b53;
+}
+.enable-banner.is-post:not(.is-home) .article-scene { display: block; }
+.enable-banner.is-post:not(.is-home) #banner { visibility: hidden; }
+.article-scene-art {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    --field-anchor: 50%;
+}
+.article-scene-image, .article-layer-stack, .article-layer-plate {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+.article-layer-stack { visibility: hidden; }
+.article-scene-art.layers-ready .article-layer-stack { visibility: visible; }
+.article-scene-art.layers-ready .article-scene-image { visibility: hidden; }
+.article-wind-layer { position: absolute; animation: layer-sway var(--sway-duration) ease-in-out var(--sway-delay) infinite; }
+.article-wind-layer img { display: block; width: 100%; height: 100%; }
+@keyframes layer-sway {
+    0%, 100% { transform: rotate(calc(var(--sway-angle) * -0.7)); }
+    18% { transform: rotate(calc(var(--sway-angle) * 0.08)); }
+    38% { transform: rotate(calc(var(--sway-angle) * 1)); }
+    58% { transform: rotate(calc(var(--sway-angle) * 0.26)); }
+    76% { transform: rotate(calc(var(--sway-angle) * -0.32)); }
+}
+@supports not (width: 1cqw) {
+    .article-scene-image { object-fit: cover; object-position: center 79%; }
+    .article-layer-stack { display: none; }
+    .article-scene-art.layers-ready .article-scene-image { visibility: visible; }
+}
+/* Center the figure vertically in the space left clear by the cards and nav. */
+@supports (width: 1cqw) {
+    .article-scene-art {
+        --field-height: max(100cqh, 49.083cqw);
+        width: max(100cqw, 203.739cqh);
+        height: var(--field-height);
+        inset: auto;
+        left: var(--field-anchor);
+        transform: translateX(calc(-1 * var(--field-anchor)));
+        top: clamp(calc(100cqh - var(--field-height)),
+            calc(50cqh + 0.5rem - var(--field-height) * 0.66), 0px);
+    }
+}
+.article-scene-mist {
+    position: absolute;
+    inset: -12%;
+    background: radial-gradient(ellipse at 58% 51%, rgb(222 235 233 / 0.16), transparent 55%),
+        linear-gradient(105deg, transparent 23%, rgb(218 233 232 / 0.1) 48%, transparent 72%);
+    animation: field-mist 19s ease-in-out infinite alternate;
+}
+.article-scene-motes {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    container-type: size;
+}
+.article-scene-motes span {
+    position: absolute;
+    left: var(--mote-x);
+    top: -4%;
+    width: var(--mote-size);
+    height: var(--mote-size);
+    border-radius: 50%;
+    background: radial-gradient(circle, #fff 12%, rgb(237 248 255 / 0.9) 42%, transparent 76%);
+    animation: field-mote var(--mote-duration) linear var(--mote-delay) infinite;
+}
+@keyframes field-mist {
+    from { transform: translateX(-3%); opacity: 0.5; }
+    to { transform: translateX(3%); opacity: 1; }
+}
+@keyframes field-mote {
+    0% { transform: translate3d(0, 0, 0); opacity: 0; }
+    12% { opacity: var(--mote-opacity); }
+    45% { transform: translate3d(calc(var(--mote-drift) * 0.25), 51cqh, 0); opacity: var(--mote-opacity); }
+    75% { transform: translate3d(calc(var(--mote-drift) * 0.8), 85cqh, 0); opacity: calc(var(--mote-opacity) * 0.8); }
+    90% { opacity: var(--mote-opacity); }
+    100% { transform: translate3d(var(--mote-drift), 110cqh, 0); opacity: 0; }
+}
+.article-scene.scene-paused .article-scene-mist,
+.article-scene.scene-paused .article-scene-motes span,
+.article-scene.scene-paused .article-wind-layer { animation-play-state: paused; }
+@media (max-width: 767px) {
+    .article-scene-art { --field-anchor: 37%; }
+    .article-scene-motes span:nth-child(n+81) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .article-scene-mist, .article-scene-motes span, .article-wind-layer { animation: none; }
+    .article-scene-motes, .article-layer-stack { display: none; }
+    .article-scene-art.layers-ready .article-scene-image { visibility: visible; }
+}

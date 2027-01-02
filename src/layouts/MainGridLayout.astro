@@ -1,6 +1,10 @@
 ---
 import BackToTop from "@components/control/BackToTop.astro";
 import Footer from "@components/Footer.astro";
+import BlogHero from "@components/BlogHero.astro";
+import ArticleScene from "@components/ArticleScene.astro";
+import AutumnScene from "@components/AutumnScene.astro";
+import WinterScene from "@components/WinterScene.astro";
 import Navbar from "@components/Navbar.astro";
 import SideBar from "@components/widget/SideBar.astro";
 import type { MarkdownHeading } from "astro";
@@ -57,16 +61,14 @@ const mainPanelTop = siteConfig.banner.enable
                   src={siteConfig.banner.src} position={siteConfig.banner.position}
     >
     </ImageWrapper>
-    <div class="banner-effects" aria-hidden="true">
-        <span class="banner-sparkle"></span>
-        <span class="banner-sparkle"></span>
-        <span class="banner-sparkle"></span>
-        <span class="banner-sparkle"></span>
-    </div>
+    <BlogHero />
+    <ArticleScene />
+    <AutumnScene />
+    <WinterScene />
 </div>}
 
 <!-- Main content -->
-<div class="absolute w-full z-30 pointer-events-none" style={`top: ${mainPanelTop}`}>
+<div class="main-content-shell absolute w-full z-30 pointer-events-none" style={`--main-panel-top: ${mainPanelTop}`}>
     <!-- The pointer-events-none here prevent blocking the click event of the TOC -->
     <div class="relative max-w-[var(--page-width)] mx-auto pointer-events-auto">
         <div id="main-grid" class="transition duration-700 w-full left-0 right-0 grid grid-cols-[17.5rem_auto] grid-rows-[auto_1fr_auto] lg:grid-rows-[auto]
